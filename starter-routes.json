@@ -1,0 +1,93 @@
+{
+  "1": [
+    {
+      "expected": "ACT I · 1/25 · LOCALHOST · Pass the human verification. · E: Dance to prove you’re human",
+      "input": {
+        "interact_key": "E",
+        "max_ms": 12000,
+        "name": "approach_marker",
+        "outcome": "visual",
+        "stop_distance_m": 1
+      },
+      "target": "ACT I · 1/25 · LOCALHOST · Catch the robotaxi. · Waypoint",
+      "wins": 2,
+      "rule": "taxi"
+    },
+    {
+      "expected": "ACT I · 1/25 · LOCALHOST · Verifying humanity…",
+      "input": {
+        "key": "E",
+        "name": "press_key",
+        "outcome": "visual"
+      },
+      "target": "ACT I · 1/25 · LOCALHOST · Pass the human verification. · E: Dance to prove you’re human",
+      "wins": 2,
+      "rule": "dance"
+    }
+  ],
+  "5": [
+    {
+      "expected": "ACT I · 5/25 · HUMAN IN THE LOOP · Wait for the investor’s verdict.",
+      "input": {
+        "max_ms": 12000,
+        "name": "approach_marker",
+        "outcome": "visual",
+        "stop_distance_m": 1
+      },
+      "target": "ACT I · 5/25 · HUMAN IN THE LOOP · W to drive. Stop in the green box. · Stop at 214 m",
+      "wins": 1,
+      "rule": "brake"
+    },
+    {
+      "expected": "ACT I · 5/25 · HUMAN IN THE LOOP · Wait for the investor’s verdict.",
+      "input": {
+        "max_ms": 12000,
+        "name": "approach_marker",
+        "outcome": "visual",
+        "stop_distance_m": 1
+      },
+      "target": "ACT I · 5/25 · HUMAN IN THE LOOP · W to drive. Stop in the green box. · Stop at 217 m",
+      "wins": 1,
+      "rule": "brake"
+    },
+    {
+      "expected": "ACT I · 5/25 · HUMAN IN THE LOOP · Pick up your lab badge.",
+      "input": {
+        "key": "E",
+        "name": "press_key",
+        "outcome": "visual"
+      },
+      "target": "ACT I · 5/25 · HUMAN IN THE LOOP · Join the AI lab as a research · E: Sign Parallax offer",
+      "wins": 1,
+      "rule": "signup"
+    }
+  ],
+  "7": [
+    {
+      "expected": "ACT I · 7/25 · STEALTH MODE · Carry the laptop to the robot. · Waypoint",
+      "input": {
+        "interact_key": "E",
+        "max_ms": 12000,
+        "name": "approach_marker",
+        "outcome": "visual",
+        "stop_distance_m": 1
+      },
+      "target": "ACT I · 7/25 · STEALTH MODE · Collect the production laptop. · Waypoint",
+      "wins": 1,
+      "rule": "pickup"
+    },
+    {
+      "expected": "ACT I · 7/25 · STEALTH MODE · Connect your work account.",
+      "input": {
+        "interact_key": "E",
+        "max_ms": 12000,
+        "name": "approach_marker",
+        "outcome": "visual",
+        "stop_distance_m": 1
+      },
+      "target": "ACT I · 7/25 · STEALTH MODE · Carry the laptop to the robot. · Waypoint",
+      "wins": 1,
+      "rule": "connect"
+    }
+  ]
+}

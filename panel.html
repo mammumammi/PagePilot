@@ -1,0 +1,322 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>PagePilot</title>
+  <link rel="stylesheet" href="panel.css">
+  <script src="models.js" defer></script>
+  <script src="workflow.js" defer></script>
+  <script src="markdown.js" defer></script>
+  <script src="devin.js" defer></script>
+  <script src="kahoot.js" defer></script>
+  <script src="panel.js" defer></script>
+  <script src="simple.js" defer></script>
+</head>
+<body>
+  <header class="masthead">
+    <img src="icon48.png" width="32" height="32" alt="">
+    <h1>PagePilot</h1>
+    <span class="badge" id="status">Ready</span>
+    <button type="button" id="open-settings" class="gear" aria-controls="settings">Settings</button>
+  </header>
+  <main>
+    <div id="setup" class="setup" hidden>
+      <strong>Add an AI key to get started</strong>
+      <p>Use OpenAI or Claude, whichever you have. It takes about a minute.</p>
+      <button type="button" id="add-key" class="primary">Add my key</button>
+    </div>
+    <section class="card task-card" aria-label="New task">
+      <p id="site-line" class="site-line">Open a website to begin.</p>
+      <div class="modes" role="radiogroup" aria-label="What kind of help do you want?">
+        <button type="button" role="radio" data-mode="ask" aria-checked="true">Ask</button>
+        <button type="button" role="radio" data-mode="do" aria-checked="false">Do</button>
+        <button type="button" role="radio" data-mode="quiz" aria-checked="false">Quiz</button>
+        <button type="button" role="radio" data-mode="game" aria-checked="false">Game</button>
+      </div>
+      <p id="mode-hint" class="mode-hint" role="status"></p>
+      <div id="known-game" class="known-game" hidden>
+        <strong>PagePilot knows this game</strong>
+        <p>It plays Return Offer by itself, free and without AI. Keep the game tab in front. Chrome shows a debugging banner while it presses keys.</p>
+        <div class="stack">
+          <button type="button" id="play-story" class="primary">Play the story</button>
+          <button type="button" id="play-side" >Play all side jobs</button>
+        </div>
+        <p class="or">or tell the AI what to do:</p>
+      </div>
+      <label for="task" class="sr-only">What should PagePilot do?</label>
+      <textarea id="task" rows="3" maxlength="5000"></textarea>
+      <details id="notes-box" class="notes">
+        <summary>My notes <span id="notes-on"></span></summary>
+        <label for="notes-pick" class="sr-only">Which notes?</label>
+        <select id="notes-pick"></select>
+        <div id="notes-edit" class="stack" hidden>
+          <input id="notes-name" type="text" maxlength="40" aria-label="Topic name" placeholder="Topic, for example Avalanche">
+          <textarea id="notes-text" rows="4" maxlength="8000" aria-label="Notes" placeholder="Paste what PagePilot should know"></textarea>
+          <div class="controls"><button type="button" id="notes-save" class="primary">Save notes</button>
+          <button type="button" id="notes-delete">Delete</button></div>
+        </div>
+        <p id="notes-status" class="hint" role="status" hidden></p>
+      </details>
+      <p class="notice" id="run-model-status" role="status" hidden></p>
+      <div class="go">
+        <button type="button" id="start" class="primary big" aria-describedby="run-model-status" disabled><span>Start</span></button>
+        <button type="button" id="stop" class="big stop" disabled hidden>Stop</button>
+      </div>
+      <p id="now" class="now" role="status" hidden></p>
+      <form id="prompt" hidden>
+        <strong id="prompt-title"></strong>
+        <p id="prompt-text"></p>
+        <label for="reply" id="reply-label" hidden>Your reply</label>
+        <textarea id="reply" rows="2" maxlength="3500" hidden></textarea>
+        <div class="controls">
+          <button id="proceed" class="primary" type="submit">Approve</button>
+          <button id="skip-review" type="button" hidden>Skip review (this site)</button>
+          <button id="decline" type="button">Decline</button>
+        </div>
+      </form>
+    </section>
+    <section class="card activity-card" id="results" hidden>
+      <div class="activity-title"><span class="section-title">Result</span>
+        <button type="button" id="toggle-steps" class="link" aria-pressed="false">Show every step</button></div>
+      <div id="log" role="log" aria-label="Results and activity" aria-live="polite" tabindex="0">
+        <div class="empty">Answers appear here.</div>
+      </div>
+    </section>
+    <details class="card" id="settings" hidden>
+      <summary>Settings</summary>
+      <form id="settings-form" class="settings-grid">
+        <span class="group-label" id="ai-label">Which AI should PagePilot use?</span>
+        <div class="ai-pick" role="radiogroup" aria-labelledby="ai-label">
+          <button type="button" role="radio" data-ai="openai" aria-checked="true">OpenAI<span data-key-state="openai">No key yet</span></button>
+          <button type="button" role="radio" data-ai="claude" aria-checked="false">Claude<span data-key-state="claude">No key yet</span></button>
+        </div>
+        <select id="provider" hidden aria-hidden="true" tabindex="-1">
+          <option value="openai">OpenAI</option>
+          <option value="claude">Claude (Anthropic)</option>
+        </select>
+        <div data-provider="openai" class="field"><label for="api-key">Your OpenAI key</label>
+        <input id="api-key" type="password" autocomplete="off" placeholder="Enter OpenAI key (sk-…)">
+        <p class="key-links"><a href="https://platform.openai.com/api-keys" target="_blank" rel="noopener noreferrer">Get an OpenAI key</a> <button type="button" class="link" data-remove-key="openai" hidden>Remove saved key</button></p></div>
+        <div data-provider="claude" class="field"><label for="claude-key">Your Claude key</label>
+        <input id="claude-key" type="password" autocomplete="off" placeholder="Enter Claude key (sk-ant-…)">
+        <p class="key-links"><a href="https://platform.claude.com/settings/keys" target="_blank" rel="noopener noreferrer">Get a Claude key</a> <button type="button" class="link" data-remove-key="claude" hidden>Remove saved key</button></p></div>
+        <label id="budget-label">Most it may spend</label>
+        <div id="budget-options" role="group" aria-label="Budget shortcuts">
+            <button type="button" data-task="0.10" data-day="0.50">$0.10/task<span>$0.50/day</span></button>
+            <button type="button" data-task="0.50" data-day="2">$0.50/task<span>$2/day</span></button>
+            <button type="button" data-task="1" data-day="5">$1/task<span>$5/day</span></button>
+          </div>
+        <label class="toggle"><input id="careful" type="checkbox"> Ask me before every click</label>
+        <button class="primary" type="submit">Save and check key</button>
+        <p id="settings-status" class="hint" role="status" hidden></p>
+        <div hidden>
+          <label for="model">Model</label>
+        <select id="model" aria-describedby="model-guide model-warning"></select>
+        <p class="hint" id="model-guide" role="status"></p>
+        <input id="custom-model" type="text" aria-label="Custom OpenAI or Claude model ID" placeholder="Model ID" maxlength="120" hidden>
+        <p class="hint" id="model-warning" role="status" hidden>OpenAI <a href="https://developers.openai.com/api/docs/deprecations" target="_blank" rel="noopener noreferrer">retired GPT-5 mini</a> on December 11, 2026. Choose another model and save.</p>
+        <section class="budget" aria-labelledby="budget-heading">
+          <h2 id="budget-heading" tabindex="-1">Spending limits <small>USD</small></h2>
+          <p class="hint"><strong>One task = one press of Start.</strong> All steps share that amount. The daily limit covers all tasks.</p>
+          <p class="hint">Pick a budget or enter your own. Click Save settings to apply.</p>
+          
+          <div class="budget-fields">
+            <label for="run-usd">Per task
+              <span class="amount">$<input id="run-usd" type="number" inputmode="decimal" min="0.01" step="0.01" required></span>
+            </label>
+            <label for="daily-usd">Per day
+              <span class="amount">$<input id="daily-usd" type="number" inputmode="decimal" min="0.01" step="0.01" required></span>
+            </label>
+          </div>
+          <div class="budget-summary" role="status">
+            <strong id="budget-left"></strong>
+            <progress id="budget-progress" aria-label="Daily budget used" value="0" max="1"></progress>
+            <div id="budget-spent"></div>
+            <div id="budget-note"></div>
+          </div>
+          <p class="hint">Estimates for PagePilot on this browser only. A request in progress can cost more than the limit. Recording and replay are free.</p>
+        </section><details id="advanced">
+          <summary>Advanced</summary>
+          <div class="controls">
+            <button id="test-keys" type="button">Test my keys</button>
+            <button id="clear-key" type="button">Remove saved keys</button>
+            <button type="button" id="open-budget" aria-controls="settings">Go to spending limits</button>
+          </div>
+          <p id="key-test-status" class="hint" role="status" hidden></p>
+          <label class="toggle"><input id="economy" type="checkbox" checked aria-describedby="economy-guide"> Save money: use a cheaper model for simple steps</label>
+          <p class="hint" id="economy-guide" role="status"></p>
+          <label class="toggle"><input id="trusted-input" type="checkbox" aria-describedby="debugger-status" disabled> Use Chrome's debugger for real clicks and key presses (needed for games)</label>
+          <p class="hint" id="debugger-status" role="status">Checking Chrome Debugger access…</p>
+          <label class="toggle"><input id="audio" type="checkbox"> Send short audio samples for listening questions</label>
+          <label class="toggle"><input id="grid-overlay" type="checkbox" checked> Draw a grid on screenshots to improve aim</label>
+          <a href="mic.html" target="_blank" rel="noopener">Set up the microphone</a>
+          <div class="settings-grid">
+            <label for="max-steps">Steps per task (1–60)</label>
+            <input id="max-steps" type="number" min="1" max="60" value="24" required>
+            <label class="toggle"><input id="unlimited-steps" type="checkbox"> Remove the step limit</label>
+            <p class="hint">A step is one decision by the AI. Spending, time and token limits still apply.</p>
+            <label for="max-tokens">Tokens per task</label>
+            <input id="max-tokens" type="number" min="1000" max="500000" value="50000" required>
+            <p class="hint">Tokens measure how much the AI reads and writes. Leave this as is if you’re unsure.</p>
+            <label for="reasoning-effort" id="reasoning-label">How much the AI thinks</label>
+            <select id="reasoning-effort">
+              <option value="low" selected>Low</option><option value="medium">Medium</option><option value="high">High</option>
+            </select>
+            <label for="prices">Model prices (USD per million tokens)</label>
+            <p class="hint">Only edit if your rates differ. Use [input, cached input, output].</p>
+            <textarea id="prices" rows="5" spellcheck="false" maxlength="8000"></textarea>
+          </div>
+        </details>
+        </div>
+      </form>
+    </details>
+    <div hidden>
+            <p id="usage" class="hint" aria-live="polite"></p>
+      <div class="controls">
+        <button type="button" id="run-again" disabled>Run again</button>
+        <button type="button" id="export-answer" disabled>Save answer</button>
+      </div>
+<details class="card" id="more">
+      <summary>More tools</summary>
+      <details class="sub">
+        <summary>Add files or speak</summary>
+        <div class="attachments">
+          <label for="attachments" class="file-label">Attach files</label>
+          <input type="file" id="attachments" multiple>
+          <span id="files-label" class="hint">Optional · up to 5 MB total</span>
+          <button type="button" id="voice">Dictate</button>
+        </div>
+      </details>
+      <details class="sub">
+        <summary>What PagePilot may do</summary>
+        <p class="hint">The mode you pick sets these. Change them only if you need to.</p>
+        <label class="toggle"><input id="allow-actions" type="checkbox"> Click and type on the page</label>
+        <div id="action-options" hidden>
+          <label for="action-mode">How often should it ask?</label>
+          <select id="action-mode" aria-describedby="action-hint">
+            <option value="review">Before every action</option>
+            <option value="auto">Once per task, for routine steps</option>
+            <option value="quest">Once per quiz, then check and continue</option>
+          </select>
+          <p class="hint" id="action-hint"></p>
+        </div>
+        <label class="toggle"><input id="allow-vision" type="checkbox"> Send screenshots to your AI when needed</label>
+        <label class="toggle"><input id="allow-memory" type="checkbox"> Use my saved notes</label>
+      </details>
+      <details class="sub" id="teach">
+        <summary>Record and repeat a task</summary>
+        <div class="settings-grid">
+        <p class="hint">Show PagePilot what to do. It saves clicks and typing for later, so don’t enter sensitive data. Recording skips entire forms that include a password field, even if it’s blank.</p>
+        <label for="workflow-name">New workflow name</label>
+        <input id="workflow-name" type="text" maxlength="80" placeholder="e.g. Search a reference site">
+        <div class="controls">
+          <button type="button" id="record">Record</button>
+          <button type="button" id="stop-record" disabled>Stop &amp; save</button>
+          <button type="button" id="delete-workflow" disabled>Delete selected</button>
+        </div>
+        <p class="hint" id="record-status" role="status"></p>
+      </div>
+        <div class="settings-grid workflow-picker">
+        <label for="workflow">Workflow guidance</label>
+        <select id="workflow"><option value="">None</option></select>
+        <label class="toggle"><input id="replay-workflow" type="checkbox"> Replay workflow steps instead of asking the model</label>
+        <details>
+          <summary>Edit workflow and schedule</summary>
+          <p class="hint">Edit, remove or reorder steps. Use a parameter name to request a value at run time. Add an expected check for clicks, key presses and form submissions.</p>
+          <ol id="workflow-steps"></ol>
+          <label for="schedule-minutes">Recurring read-only check (minutes; 0 turns it off)</label>
+          <input id="schedule-minutes" type="number" min="0" max="10080" value="0">
+          <p id="schedule-status" class="hint"></p>
+          <button type="button" id="save-workflow">Save workflow and schedule</button>
+        </details>
+        <label for="workflow-inputs">Inputs: name=value for named parameters, or one value per unparameterized typing step</label>
+        <textarea id="workflow-inputs" rows="2" maxlength="7500"></textarea>
+        <p class="hint">Leave the box empty to use recorded values. Use "" on a line to clear a field.</p>
+      </div>
+      </details>
+      <details class="sub" id="mission-card">
+        <summary>Game missions, step by step <span class="eyebrow" id="mission-badge">Mission 1</span></summary>
+        <div class="settings-grid">
+        <p class="hint">Play a game with AI, one mission at a time.</p>
+        <div class="mission-row">
+          <label for="mission-num">Mission #
+            <input id="mission-num" type="number" min="1" max="99" value="1">
+          </label>
+          <label for="mission-preset">Mission / Quest type
+            <select id="mission-preset">
+              <option value="all_quests">All Missions &amp; Side Quests (Auto order)</option>
+              <option value="current">Main Missions (active objective)</option>
+              <option value="side_job">Side jobs (all side quests)</option>
+              <option value="encounter">Encounters (street events / NPCs)</option>
+              <option value="timed_run">Timed runs (speed / delivery)</option>
+              <option value="muni">Muni transit objectives</option>
+              <option value="landmark">Landmarks &amp; collectibles</option>
+              <option value="rides_career">Rides / Cash / Garage / Career</option>
+              <option value="fast_travel">Open Map &amp; Fast travel / GPS</option>
+              <option value="approach">Move &amp; interact (WASD + E/F)</option>
+            </select>
+          </label>
+        </div>
+        <label for="mission-note">Current mission / objective note (optional)</label>
+        <input id="mission-note" type="text" maxlength="200" placeholder="Auto-filled by Scan HUD or type e.g. Localhost · Catch robotaxi">
+        <label class="toggle"><input id="story-moves" type="checkbox" checked> Return Offer main missions: save and replay matching moves</label>
+        <label class="toggle"><input id="story-vision" type="checkbox"> Allow screenshots for Return Offer missions (extra AI cost)</label>
+        <button id="local-story" type="button">Run main missions · No AI</button>
+        <button id="local-timed" type="button">Play current supported side job · No AI</button>
+        <p class="hint">Fast travel to any of the 15 side jobs first. This plays the one that is open.</p>
+        <button id="local-all-jobs" type="button">Play all 15 side jobs · No AI</button>
+        <p class="hint">Opens the map, travels to each unfinished job and tries it up to three times. Failed or abandoned tries add errors to the score. Keep the game tab in front.</p>
+        <p class="hint">Set Mission # to match the game. Enable Chrome Debugger in Settings. This runs known controls and saved steps; it pauses on unfamiliar objectives.</p>
+        <p class="hint" id="move-stats" role="status"></p>
+        <details><summary>Saved mission steps</summary><ol class="mission-log" id="story-steps"></ol></details>
+        <button id="starter-moves" type="button">Add tested steps for missions 1, 5 and 7</button>
+        <p class="hint">Adds 10 confirmed steps to empty routes only. Includes two possible distances for the second brake. Does not replace your saved or paused steps.</p>
+        <button id="forget-moves" type="button">Clear move history and retry paused moves</button>
+        <div class="mission-queue-row">
+          <label class="toggle"><input id="mission-auto" type="checkbox"> Auto-continue next mission / side quest automatically</label>
+          <label for="mission-queue-count">Queued runs
+            <input id="mission-queue-count" type="number" min="1" max="50" value="10">
+          </label>
+        </div>
+        <div class="controls">
+          <button type="button" id="run-mission" class="primary">▶ Run Mission</button>
+          <button type="button" id="next-mission">⏭ Next Mission</button>
+          <button type="button" id="scan-mission">↻ Scan HUD</button>
+          <button type="button" id="game-preset">Game settings (250k)</button>
+        </div>
+        <p id="mission-hud" class="hint" role="status"></p>
+        <ol id="mission-log" class="mission-log" hidden></ol>
+        <div class="controls" id="mission-log-actions" hidden>
+          <button type="button" id="mission-reset">Reset tracker</button>
+        </div>
+      </div>
+      </details>
+      <details class="sub">
+        <summary>Notes about me</summary>
+        <form id="memory-form" class="settings-grid">
+        <p class="hint">These notes are stored in Chrome and sent to your model on agent runs. Do not store secrets.</p>
+        <label for="personal">Personal information</label>
+        <textarea id="personal" rows="3" maxlength="5000"></textarea>
+        <label for="instructions">Saved instructions</label>
+        <textarea id="instructions" rows="3" maxlength="5000"></textarea>
+        <label for="notes">Agent-saved notes (one per line)</label>
+        <textarea id="notes" rows="3" maxlength="20000"></textarea>
+        <button type="submit">Save memory</button>
+      </form>
+      </details>
+      <details class="sub" id="debug-card">
+        <summary>Technical log <span class="eyebrow" id="debug-count">0</span></summary>
+        <div class="controls">
+          <button type="button" id="copy-debug">Copy log</button>
+          <button type="button" id="clear-debug">Clear</button>
+        </div>
+        <pre id="debug-log" role="log" aria-label="Technical log">No debug entries yet.</pre>
+      </details>
+    </details>
+    
+    </div>
+    <p class="privacy">With AI, PagePilot sends the page's content to your provider. Don't use it on pages with passwords or private data you wouldn't share.</p>
+  </main>
+</body>
+</html>
